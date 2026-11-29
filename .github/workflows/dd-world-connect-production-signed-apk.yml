@@ -91,7 +91,14 @@ jobs:
               raise SystemExit("Android app Gradle file not found")
           source = gradle.read_text()
           generated = "com.ddworld.marketing.dd_world_connect"
-          source = source.replace(generated, "com.ddworld.marketing.app")
+          for path in Path("android").rglob("*"):
+              if path.is_file() and path.suffix in {".kt", ".java", ".xml", ".gradle", ".kts"}:
+                  try:
+                      text = path.read_text()
+                      path.write_text(text.replace(generated, "com.ddworld.marketing.app"))
+                  except UnicodeDecodeError:
+                      pass
+          source = gradle.read_text().replace(generated, "com.ddworld.marketing.app")
           if gradle.name.endswith(".kts"):
               if 'create("release")' not in source and "create(\"release\")" not in source:
                   block = '''
@@ -109,7 +116,7 @@ jobs:
               }
           '''
                   source = re.sub(r'(android\s*\{)', r'\1' + block, source, count=1)
-              source = re.sub(r'(getByName\\("release"\\)\\s*\\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
+              source = re.sub(r'(getByName\("release"\)\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
               if 'signingConfig = signingConfigs.getByName("release")' not in source:
                   source = re.sub(r'(release\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
           else:
