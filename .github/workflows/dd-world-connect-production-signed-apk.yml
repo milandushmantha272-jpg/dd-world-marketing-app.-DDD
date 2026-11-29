@@ -116,9 +116,13 @@ jobs:
               }
           '''
                   source = re.sub(r'(android\s*\{)', r'\1' + block, source, count=1)
-              source = re.sub(r'(getByName\("release"\)\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
+              build_types = re.search(r'buildTypes\s*\{', source)
+              release = re.search(r'release\s*\{', source[build_types.end():]) if build_types else None
+              if not build_types or not release:
+                  raise SystemExit("Could not locate buildTypes.release in Kotlin Gradle file")
+              insert_at = build_types.end() + release.end()
               if 'signingConfig = signingConfigs.getByName("release")' not in source:
-                  source = re.sub(r'(release\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
+                  source = source[:insert_at] + '\n            signingConfig = signingConfigs.getByName("release")' + source[insert_at:]
           else:
               block = '''
               signingConfigs {
@@ -136,8 +140,13 @@ jobs:
           '''
               if "signingConfigs {" not in source:
                   source = re.sub(r'(android\s*\{)', r'\1' + block, source, count=1)
-              if not re.search(r'release\s*\{[^}]*signingConfig\s+signingConfigs\.release', source, re.S):
-                  source = re.sub(r'(release\s*\{)', r'\1\n            signingConfig signingConfigs.release', source, count=1)
+              build_types = re.search(r'buildTypes\s*\{', source)
+              release = re.search(r'release\s*\{', source[build_types.end():]) if build_types else None
+              if not build_types or not release:
+                  raise SystemExit("Could not locate buildTypes.release in Groovy Gradle file")
+              insert_at = build_types.end() + release.end()
+              if not re.search(r'signingConfig\s+signingConfigs\.release', source[insert_at:source.find("}", insert_at)]):
+                  source = source[:insert_at] + '\n            signingConfig signingConfigs.release' + source[insert_at:]
           gradle.write_text(source)
           if "com.ddworld.marketing.app" not in source or "signingConfigs" not in source:
               raise SystemExit("Failed to configure expected application ID or signing config")
