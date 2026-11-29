@@ -103,15 +103,15 @@ jobs:
                       propsFile.inputStream().use { props.load(it) }
                       keyAlias = props.getProperty("keyAlias")
                       keyPassword = props.getProperty("keyPassword")
-                      storeFile = file("app/" + props.getProperty("storeFile"))
+                      storeFile = file(props.getProperty("storeFile"))
                       storePassword = props.getProperty("storePassword")
                   }
               }
           '''
-                  source = re.sub(r'(android\\s*\\{)', r'\\1' + block, source, count=1)
-              source = re.sub(r'(getByName\\("release"\\)\\s*\\{)', r'\\1\\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
+                  source = re.sub(r'(android\s*\{)', r'\1' + block, source, count=1)
+              source = re.sub(r'(getByName\\("release"\\)\\s*\\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
               if 'signingConfig = signingConfigs.getByName("release")' not in source:
-                  source = re.sub(r'(release\\s*\\{)', r'\\1\\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
+                  source = re.sub(r'(release\s*\{)', r'\1\n            signingConfig = signingConfigs.getByName("release")', source, count=1)
           else:
               block = '''
               signingConfigs {
@@ -122,15 +122,15 @@ jobs:
                       propsFile.withInputStream { props.load(it) }
                       keyAlias props['keyAlias']
                       keyPassword props['keyPassword']
-                      storeFile file("app/" + props['storeFile'])
+                      storeFile file(props['storeFile'])
                       storePassword props['storePassword']
                   }
               }
           '''
               if "signingConfigs {" not in source:
-                  source = re.sub(r'(android\\s*\\{)', r'\\1' + block, source, count=1)
-              if not re.search(r'release\\s*\\{[^}]*signingConfig\\s+signingConfigs\\.release', source, re.S):
-                  source = re.sub(r'(release\\s*\\{)', r'\\1\\n            signingConfig signingConfigs.release', source, count=1)
+                  source = re.sub(r'(android\s*\{)', r'\1' + block, source, count=1)
+              if not re.search(r'release\s*\{[^}]*signingConfig\s+signingConfigs\.release', source, re.S):
+                  source = re.sub(r'(release\s*\{)', r'\1\n            signingConfig signingConfigs.release', source, count=1)
           gradle.write_text(source)
           if "com.ddworld.marketing.app" not in source or "signingConfigs" not in source:
               raise SystemExit("Failed to configure expected application ID or signing config")
@@ -156,7 +156,7 @@ jobs:
         run: |
           set -euo pipefail
           APK=build/app/outputs/flutter-apk/app-release.apk
-          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           APKSIGNER="$(find "$SDK/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           AAPT="$(find "$SDK/build-tools" -type f -name aapt | sort -V | tail -n 1)"
           test -n "$APKSIGNER"
