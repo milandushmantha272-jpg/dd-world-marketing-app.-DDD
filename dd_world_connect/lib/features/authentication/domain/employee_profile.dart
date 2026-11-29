@@ -35,6 +35,7 @@ class EmployeeProfile {
     this.phoneE164,
     required this.role,
     required this.deviceRegistrationId,
+    this.passwordSetupRequired = false,
   });
 
   final String id;
@@ -43,6 +44,7 @@ class EmployeeProfile {
   final String? phoneE164;
   final EmployeeRole role;
   final String deviceRegistrationId;
+  final bool passwordSetupRequired;
 
   factory EmployeeProfile.fromJson(Map<String, dynamic> json) {
     String requiredString(String key) {
@@ -60,6 +62,7 @@ class EmployeeProfile {
       phoneE164: json['phone_e164']?.toString(),
       role: EmployeeRoleX.parse(json['role']),
       deviceRegistrationId: requiredString('device_registration_id'),
+      passwordSetupRequired: json['password_setup_required'] == true,
     );
   }
 }
