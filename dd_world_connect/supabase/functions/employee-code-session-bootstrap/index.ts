@@ -19,7 +19,7 @@ async function sha256(value: string): Promise<string> {
 function normalizePhone(value: string | null | undefined): string | null {
   if (!value) return null;
   const phone = value.trim().replace(/[\s()\-]/g, "");
-  if (/^0[0-9]{9}$/.test(phone)) return \`+94${phone.slice(1)}\`;
+  if (/^0[0-9]{9}$/.test(phone)) return "+94" + phone.slice(1);
   if (/^\+[1-9][0-9]{7,14}$/.test(phone)) return phone;
   return null;
 }
@@ -95,9 +95,9 @@ Deno.serve(async (request: Request) => {
     return respond(403, { code: "ROLE_NOT_CONFIGURED", error: "Employee role is missing or invalid. Contact the Owner." });
   }
 
-  const deviceHash = await sha256(\`${employee.id}:${installationId}\`);
-  const deviceLabel = \`ddwc-install:${deviceHash}\`;
-  const pendingToken = \`pending:${employee.id}\`;
+  const deviceHash = await sha256(employee.id + ":" + installationId);
+  const deviceLabel = "ddwc-install:" + deviceHash;
+  const pendingToken = "pending:" + employee.id;
 
   const { data: allDevices, error: deviceLookupError } = await admin
     .from("user_devices")
