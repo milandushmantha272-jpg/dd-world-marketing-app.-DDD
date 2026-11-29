@@ -156,12 +156,13 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
           ? (response.data['message']?.toString() ?? 'Login credentials saved.')
           : 'Login credentials saved.';
       if (body['action'] == 'set_my_password') {
+        final messenger = ScaffoldMessenger.of(context);
         await _client.auth.signOut();
         if (!mounted) return;
-        Navigator.of(context).popUntil((route) => route.isFirst);
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           const SnackBar(content: Text('Owner password saved. Sign in with your Agent Code and new Password.')),
         );
+        Navigator.of(context).popUntil((route) => route.isFirst);
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
