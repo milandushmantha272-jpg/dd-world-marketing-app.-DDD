@@ -25,7 +25,7 @@ class AuthRepository {
   /// non-deliverable alias maps the employee code to the Auth email identity.
   /// The actual company contact email remains unchanged in public.users.email.
   String loginEmailForAgentCode(String input) {
-    return '\${normalizeAgentCode(input).toLowerCase()}@login.ddworldconnect.invalid';
+    return '${normalizeAgentCode(input).toLowerCase()}@login.ddworldconnect.invalid';
   }
 
   Future<void> signInWithAgentCodePassword({
