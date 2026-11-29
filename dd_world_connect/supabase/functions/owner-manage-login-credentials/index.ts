@@ -67,6 +67,15 @@ Deno.serve(async (req: Request) => {
       const email = loginEmail(clean(owner.agent_code));
       if (!email) return json({ code: "OWNER_CODE_MISSING", error: "Assign a valid Agent Code to the Owner account first." }, 400);
 
+      const { data: ownerCodes, error: ownerCodeError } = await admin.from("users").select("id,agent_code");
+      if (ownerCodeError) throw ownerCodeError;
+      const normalizedOwnerCode = clean(owner.agent_code).toUpperCase();
+      if ((ownerCodes ?? []).some((row) =>
+        row.id !== owner.id && clean(row.agent_code).toUpperCase() === normalizedOwnerCode
+      )) {
+        return json({ code: "DUPLICATE_AGENT_CODE", error: "The Owner Agent Code is assigned to another employee. Correct the duplicate first." }, 409);
+      }
+
       const { data: authUsers, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
       if (listError) throw listError;
       const collision = (authUsers.users ?? []).find((user) =>
@@ -113,10 +122,11 @@ Deno.serve(async (req: Request) => {
 
     const { data: codeRows, error: codeError } = await admin
       .from("users")
-      .select("id")
-      .eq("agent_code", code);
+      .select("id,agent_code");
     if (codeError) throw codeError;
-    if ((codeRows ?? []).some((row) => row.id !== employee.id)) {
+    if ((codeRows ?? []).some((row) =>
+      row.id !== employee.id && clean(row.agent_code).toUpperCase() === code
+    )) {
       return json({ code: "DUPLICATE_AGENT_CODE", error: "This Agent Code is assigned to more than one employee. Correct the duplicate before setting a password." }, 409);
     }
 
@@ -159,15 +169,18 @@ Deno.serve(async (req: Request) => {
       createdNewUser = true;
     }
 
-    const { error: linkError } = await admin.from("users")
+    const { data: linked, error: linkError } = await admin.from("users")
       .update({ auth_user_id: authUserId })
       .eq("id", employee.id)
       .eq("status", "active")
       .eq("employment_status", "ACTIVE")
-      .eq("id_approval_status", "APPROVED");
-    if (linkError) {
+      .eq("id_approval_status", "APPROVED")
+      .select("id")
+      .maybeSingle();
+    if (linkError || !linked) {
       if (createdNewUser && authUserId) await admin.auth.admin.deleteUser(authUserId, true);
-      throw linkError;
+      if (linkError) throw linkError;
+      return json({ code: "EMPLOYEE_STATUS_CHANGED", error: "The employee status changed. Refresh the list and try again." }, 409);
     }
 
     return json({ ok: true, message: "Employee Agent Code login password has been saved." });
