@@ -62,7 +62,7 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Agent Code: ' + employeeCode),
+              Text('Agent Code: $employeeCode'),
               const SizedBox(height: 12),
               TextField(
                 controller: password,
@@ -205,7 +205,7 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
                         children: [
                           const Text('Owner Login', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
                           const SizedBox(height: 6),
-                          Text('Agent Code: ' + (owner['agent_code']?.toString() ?? 'Not assigned')),
+                          Text('Agent Code: ${owner['agent_code']?.toString() ?? 'Not assigned'}'),
                           const SizedBox(height: 12),
                           SizedBox(
                             width: double.infinity,
@@ -242,7 +242,7 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
                     ));
                   }
                   if (snapshot.hasError) {
-                    return Text('Employee list could not be loaded: ' + snapshot.error.toString());
+                    return Text('Employee list could not be loaded: ${snapshot.error}');
                   }
                   final employees = snapshot.data ?? [];
                   if (employees.isEmpty) return const Text('No active, approved employees found.');
@@ -253,7 +253,7 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
                       return Card(
                         child: ListTile(
                           title: Text(employee['name']?.toString() ?? 'Employee'),
-                          subtitle: Text(code + ' • ' + role + ' • ' + ('Owner-managed login')),
+                          subtitle: Text('$code • $role • Owner-managed login'),
                           trailing: IconButton(
                             tooltip: 'Set / reset password',
                             onPressed: _saving ? null : () => _setEmployeePassword(employee),
