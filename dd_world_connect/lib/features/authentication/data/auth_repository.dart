@@ -21,24 +21,33 @@ class AuthRepository {
     return code;
   }
 
-  /// Supabase Auth requires an email or phone identifier. This private,
-  /// non-deliverable alias maps the employee code to the Auth email identity.
-  /// The actual company contact email remains unchanged in public.users.email.
-  String loginEmailForAgentCode(String input) {
-    return '${normalizeAgentCode(input).toLowerCase()}@login.ddworldconnect.invalid';
-  }
-
   Future<void> signInWithAgentCodePassword({
     required String agentCode,
     required String password,
   }) async {
+    final code = normalizeAgentCode(agentCode);
     if (password.isEmpty) {
       throw const AuthInputException('Enter your password.');
     }
-    await _client.auth.signInWithPassword(
-      email: loginEmailForAgentCode(agentCode),
-      password: password,
-    );
+
+    FunctionResponse response;
+    try {
+      response = await _client.functions.invoke(
+        'employee-code-login',
+        body: {'agent_code': code, 'password': password},
+      );
+    } on FunctionException {
+      throw const AuthInputException('Login failed. Check your Agent Code and Password, or contact the Owner.');
+    }
+
+    if (response.status < 200 || response.status >= 300 || response.data is! Map) {
+      throw const AuthInputException('Login failed. Check your Agent Code and Password, or contact the Owner.');
+    }
+    final refreshToken = (response.data as Map)['refresh_token']?.toString();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      throw const AuthInputException('The login service returned an invalid session. Contact the Owner.');
+    }
+    await _client.auth.setSession(refreshToken);
   }
 
   /// Must be called after password sign-in and on every app cold start.
