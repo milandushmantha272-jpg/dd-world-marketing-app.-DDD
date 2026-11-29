@@ -64,8 +64,9 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "set_my_password") {
-      const email = loginEmail(clean(owner.agent_code));
-      if (!email) return json({ code: "OWNER_CODE_MISSING", error: "Assign a valid Agent Code to the Owner account first." }, 400);
+      if (!loginEmail(clean(owner.agent_code))) {
+        return json({ code: "OWNER_CODE_MISSING", error: "Assign a valid Agent Code to the Owner account first." }, 400);
+      }
 
       const { data: ownerCodes, error: ownerCodeError } = await admin.from("users").select("id,agent_code");
       if (ownerCodeError) throw ownerCodeError;
@@ -76,21 +77,12 @@ Deno.serve(async (req: Request) => {
         return json({ code: "DUPLICATE_AGENT_CODE", error: "The Owner Agent Code is assigned to another employee. Correct the duplicate first." }, 409);
       }
 
-      const { data: authUsers, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      if (listError) throw listError;
-      const collision = (authUsers.users ?? []).find((user) =>
-        user.email?.toLowerCase() === email && user.id !== owner.auth_user_id
-      );
-      if (collision) return json({ code: "LOGIN_CODE_IN_USE", error: "This Agent Code is already linked to another login. Contact support." }, 409);
-
       const { error: updateError } = await admin.auth.admin.updateUserById(owner.auth_user_id, {
-        email,
-        email_confirm: true,
         password,
         user_metadata: { name: owner.name, employee_code: owner.agent_code, employee_id: owner.id },
       });
       if (updateError) throw updateError;
-      return json({ ok: true, message: "Owner Agent Code login password has been set." });
+      return json({ ok: true, message: "Owner password has been changed. The confirmed email identity is unchanged." });
     }
 
     if (action !== "set_employee_password") {
