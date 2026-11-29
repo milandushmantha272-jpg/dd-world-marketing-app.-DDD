@@ -39,7 +39,7 @@ class _LoginScreenState extends State<LoginScreen> {
         agentCode: _codeController.text,
         password: _passwordController.text,
       );
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
         setState(() {
           _error = 'Login failed. Check your Agent Code and Password, or contact the Owner.';
