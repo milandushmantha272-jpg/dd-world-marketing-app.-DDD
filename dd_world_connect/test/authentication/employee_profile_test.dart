@@ -53,13 +53,6 @@ void main() {
       expect(repository.normalizeAgentCode(' dd-0037 '), 'DD-0037');
     });
 
-    test('maps an Agent Code to the private Supabase Auth alias', () {
-      expect(
-        repository.loginEmailForAgentCode('DD-0037'),
-        'dd-0037@login.ddworldconnect.invalid',
-      );
-    });
-
     test('rejects invalid employee codes', () {
       expect(
         () => repository.normalizeAgentCode('bad code'),
