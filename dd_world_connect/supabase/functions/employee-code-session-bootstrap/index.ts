@@ -101,10 +101,7 @@ Deno.serve(async (request: Request) => {
     authUser.email_confirmed_at &&
     authUser.email?.toLowerCase() === expectedLoginEmail
   );
-  // Migration bridge: the already-linked Owner may still have an active OTP
-  // session after updating the APK. This lets the Owner set the new password
-  // from inside the app. All non-Owner accounts must use the Agent Code alias.
-  if (!hasAgentCodePasswordIdentity && employee.role !== "owner") {
+  if (!hasAgentCodePasswordIdentity) {
     return respond(403, { code: "PASSWORD_LOGIN_REQUIRED", error: "Sign in using your Agent Code and Password. Contact the Owner if your login has not been set up." });
   }
 
@@ -177,6 +174,6 @@ Deno.serve(async (request: Request) => {
     phone_e164: normalizePhone(employee.phone),
     role,
     device_registration_id: deviceId,
-    password_setup_required: employee.role === "owner" && !hasAgentCodePasswordIdentity,
+    password_setup_required: false,
   });
 });
