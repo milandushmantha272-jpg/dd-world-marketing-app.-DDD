@@ -152,10 +152,20 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
         throw StateError(message ?? 'Login credentials could not be saved.');
       }
       if (!mounted) return;
+      final successMessage = response.data is Map
+          ? (response.data['message']?.toString() ?? 'Login credentials saved.')
+          : 'Login credentials saved.';
+      if (body['action'] == 'set_my_password') {
+        await _client.auth.signOut();
+        if (!mounted) return;
+        Navigator.of(context).popUntil((route) => route.isFirst);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Owner password saved. Sign in with your Agent Code and new Password.')),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(response.data is Map
-            ? (response.data['message']?.toString() ?? 'Login credentials saved.')
-            : 'Login credentials saved.')),
+        SnackBar(content: Text(successMessage)),
       );
       setState(_reload);
     } catch (error) {
