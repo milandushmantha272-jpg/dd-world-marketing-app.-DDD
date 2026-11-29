@@ -101,7 +101,9 @@ Deno.serve(async (request: Request) => {
     authUser.email_confirmed_at &&
     authUser.email?.toLowerCase() === expectedLoginEmail
   );
-  if (!hasAgentCodePasswordIdentity) {
+  // The Owner keeps the existing confirmed Auth email so account recovery remains
+  // possible. All non-Owner employees use their private Agent Code Auth alias.
+  if (!hasAgentCodePasswordIdentity && employee.role !== "owner") {
     return respond(403, { code: "PASSWORD_LOGIN_REQUIRED", error: "Sign in using your Agent Code and Password. Contact the Owner if your login has not been set up." });
   }
 
