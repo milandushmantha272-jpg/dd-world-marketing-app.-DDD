@@ -24,6 +24,12 @@ function normalizePhone(value: string | null | undefined): string | null {
   return null;
 }
 
+function loginEmail(agentCode: string): string | null {
+  const code = agentCode.trim().toUpperCase();
+  if (!/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(code)) return null;
+  return code.toLowerCase() + "@login.ddworldconnect.invalid";
+}
+
 function resolveRole(roleValue: unknown, teamId: unknown): string {
   const role = String(roleValue ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
   if (role === "owner") return "owner";
@@ -89,6 +95,11 @@ Deno.serve(async (request: Request) => {
 
   const employeeCode = String(employee.agent_code ?? "").trim();
   if (!employeeCode) return respond(403, { code: "EMPLOYEE_CODE_MISSING", error: "An Agent Code is not assigned to this employee. Contact the Owner." });
+  const expectedLoginEmail = loginEmail(employeeCode);
+  if (!expectedLoginEmail || !authUser.email_confirmed_at ||
+      authUser.email?.toLowerCase() !== expectedLoginEmail) {
+    return respond(403, { code: "PASSWORD_LOGIN_REQUIRED", error: "Sign in using your Agent Code and Password. Contact the Owner if your login has not been set up." });
+  }
 
   const role = resolveRole(employee.role, employee.team_id);
   if (!["owner", "team_leader", "agent", "direct_agent"].includes(role)) {
