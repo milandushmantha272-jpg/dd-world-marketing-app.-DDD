@@ -20,19 +20,21 @@ void main() {
     });
   });
 
-  test('parses the minimum authorized employee profile', () {
+  test('parses an authorized employee profile without requiring a phone number', () {
     final profile = EmployeeProfile.fromJson({
       'employee_id': 'employee-uuid',
       'employee_code': 'DD-0037',
-      'full_name': 'Test Owner',
-      'phone_e164': '+94770000000',
-      'role': 'owner',
+      'full_name': 'Test Agent',
+      'role': 'agent',
       'device_registration_id': 'device-uuid',
+      'password_setup_required': true,
     });
 
     expect(profile.id, 'employee-uuid');
     expect(profile.employeeCode, 'DD-0037');
-    expect(profile.role, EmployeeRole.owner);
+    expect(profile.role, EmployeeRole.agent);
+    expect(profile.phoneE164, isNull);
+    expect(profile.passwordSetupRequired, isTrue);
   });
 
   test('rejects incomplete profiles instead of guessing fields', () {
@@ -41,25 +43,21 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
-  group('AuthRepository.normalizePhone', () {
+
+  group('AuthRepository Agent Code normalization', () {
     final repository = AuthRepository(
       client: SupabaseClient('https://example.supabase.co', 'test-anon-key'),
     );
 
-    test('converts a local Sri Lankan mobile number to E.164', () {
-      expect(repository.normalizePhone('0771234567'), '+94771234567');
+    test('normalizes employee codes to uppercase', () {
+      expect(repository.normalizeAgentCode(' dd-0037 '), 'DD-0037');
     });
 
-    test('accepts an already normalized E.164 number', () {
-      expect(repository.normalizePhone('+94771234567'), '+94771234567');
-    });
-
-    test('rejects invalid mobile numbers', () {
+    test('rejects invalid employee codes', () {
       expect(
-        () => repository.normalizePhone('12345'),
+        () => repository.normalizeAgentCode('bad code'),
         throwsA(isA<AuthInputException>()),
       );
     });
   });
-
 }

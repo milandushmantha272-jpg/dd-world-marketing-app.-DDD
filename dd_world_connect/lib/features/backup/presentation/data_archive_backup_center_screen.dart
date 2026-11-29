@@ -41,23 +41,25 @@ class _DataArchiveBackupCenterScreenState extends State<DataArchiveBackupCenterS
     setState(() { busy = true; message = null; });
     try {
       final auth = AuthRepository();
-      await auth.sendPhoneOtp(widget.profile.phoneE164);
       if (!mounted) return;
       final controller = TextEditingController();
-      String? code;
+      String? password;
       try {
-        code = await showDialog<String>(context: context, barrierDismissible: false, builder: (ctx) => AlertDialog(
-          title: const Text('Owner OTP confirmation'),
-          content: TextField(controller: controller, autofocus: true, maxLength: 6, keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Enter 6-digit OTP', border: OutlineInputBorder())),
+        password = await showDialog<String>(context: context, barrierDismissible: false, builder: (ctx) => AlertDialog(
+          title: const Text('Owner Password Confirmation'),
+          content: TextField(controller: controller, autofocus: true, obscureText: true,
+            decoration: const InputDecoration(labelText: 'Enter Owner password', border: OutlineInputBorder())),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Verify')),
+            FilledButton(onPressed: () => Navigator.pop(ctx, controller.text), child: const Text('Verify')),
           ],
         ));
       } finally { controller.dispose(); }
-      if (code == null || code.isEmpty) { notify('Archive cancelled. No records deleted.'); return; }
-      await auth.verifyPhoneOtp(inputPhone: widget.profile.phoneE164, token: code);
+      if (password == null || password.isEmpty) { notify('Archive cancelled. No records deleted.'); return; }
+      await auth.signInWithAgentCodePassword(
+        agentCode: widget.profile.employeeCode,
+        password: password,
+      );
       final result = await repo.archive(backup['id'].toString());
       notify('Archive completed. ${result['archived_count'] ?? 0} rows archived.');
       refresh();
@@ -173,7 +175,7 @@ class _Archive extends StatelessWidget {
       return r['status'] == 'verified' && n > 0 && r['archived_at'] == null;
     });
     return ListView(padding: const EdgeInsets.all(16), children: [
-      const _Info('Archive records older than 12 months', 'Owner OTP is required immediately before deletion. Only rows exactly matching the verified backup snapshot are deleted. Changed rows remain live.'),
+      const _Info('Archive records older than 12 months', 'Owner Agent Code password is required immediately before deletion. Only rows exactly matching the verified backup snapshot are deleted. Changed rows remain live.'),
       if (eligible.isEmpty) const Text('No pending archive batches. Create a verified backup first.'),
       for (final b in eligible) Card(child: ListTile(
         title: Text('Backup year ${b['backup_year']}'),

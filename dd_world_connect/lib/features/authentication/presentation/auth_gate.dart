@@ -235,6 +235,30 @@ class RoleDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
+          if (profile.role == EmployeeRole.owner && profile.passwordSetupRequired) ...[
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Complete your new login setup', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    const Text('Set your Agent Code + Password before signing out of this existing Owner session.'),
+                    const SizedBox(height: 10),
+                    FilledButton.icon(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => const EmployeeManagementScreen(canManage: true)),
+                      ),
+                      icon: const Icon(Icons.key_rounded),
+                      label: const Text('Set login password'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           const Text('Your workspace', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
           GridView.builder(

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../data/auth_repository.dart';
-import 'otp_verification_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.message});
@@ -12,9 +11,11 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final _phoneController = TextEditingController();
+  final _codeController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _repository = AuthRepository();
   bool _loading = false;
+  bool _obscurePassword = true;
   String? _error;
 
   static const _blue = Color(0xFF1F5AA6);
@@ -22,27 +23,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _codeController.dispose();
+    _passwordController.dispose();
     super.dispose();
   }
 
-  Future<void> _requestOtp() async {
+  Future<void> _signIn() async {
     FocusScope.of(context).unfocus();
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
-      final phone = _repository.normalizePhone(_phoneController.text);
-      await _repository.sendPhoneOtp(phone);
-      if (!mounted) return;
-      await Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (_) => OtpVerificationScreen(phoneNumber: phone),
-        ),
+      await _repository.signInWithAgentCodePassword(
+        agentCode: _codeController.text,
+        password: _passwordController.text,
       );
-    } catch (error) {
-      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _error = 'Login failed. Check your Agent Code and Password, or contact the Owner.';
+        });
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -89,39 +91,57 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 28),
                   const Text(
-                    'Sign in with your mobile',
+                    'Employee Login',
                     style: TextStyle(fontSize: 23, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Enter the mobile number registered with DD WORLD. We will send you a one-time SMS code.',
+                    'Enter the Agent Code and Password given to you by DD WORLD MARKETING.',
                     style: TextStyle(color: Color(0xFF667085), height: 1.45),
                   ),
                   const SizedBox(height: 20),
                   TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    autofillHints: const [AutofillHints.telephoneNumber],
-                    textInputAction: TextInputAction.done,
-                    onSubmitted: (_) => _loading ? null : _requestOtp(),
+                    controller: _codeController,
+                    keyboardType: TextInputType.text,
+                    textCapitalization: TextCapitalization.characters,
+                    autofillHints: const [AutofillHints.username],
+                    textInputAction: TextInputAction.next,
                     decoration: const InputDecoration(
-                      labelText: 'Mobile number',
-                      hintText: '0771234567 or +94771234567',
-                      prefixIcon: Icon(Icons.phone_android_rounded),
+                      labelText: 'Agent Code',
+                      hintText: 'e.g. DD-0037',
+                      prefixIcon: Icon(Icons.badge_outlined),
                       border: OutlineInputBorder(),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _passwordController,
+                    obscureText: _obscurePassword,
+                    autofillHints: const [AutofillHints.password],
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _loading ? null : _signIn(),
+                    decoration: InputDecoration(
+                      labelText: 'Password',
+                      prefixIcon: const Icon(Icons.lock_outline),
+                      border: const OutlineInputBorder(),
+                      suffixIcon: IconButton(
+                        tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                        onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        icon: Icon(_obscurePassword ? Icons.visibility : Icons.visibility_off),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 16),
                   if (widget.message != null) ...[
-                    _MessageBox(message: widget.message!, isError: true),
+                    _MessageBox(message: widget.message!),
                     const SizedBox(height: 12),
                   ],
                   if (_error != null) ...[
-                    _MessageBox(message: _error!, isError: true),
+                    _MessageBox(message: _error!),
                     const SizedBox(height: 12),
                   ],
                   FilledButton(
-                    onPressed: _loading ? null : _requestOtp,
+                    onPressed: _loading ? null : _signIn,
                     style: FilledButton.styleFrom(
                       backgroundColor: _blue,
                       padding: const EdgeInsets.symmetric(vertical: 16),
@@ -135,11 +155,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               color: Colors.white,
                             ),
                           )
-                        : const Text('Send OTP'),
+                        : const Text('Login'),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   const Text(
-                    'Access is available only to approved, active employees with an authorized device. Username and password login are not supported.',
+                    'Forgot your password? Contact the Owner. Self-registration is not available. Only active and approved employees can sign in on their authorized device.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: Color(0xFF667085), height: 1.5),
                   ),
@@ -154,23 +174,20 @@ class _LoginScreenState extends State<LoginScreen> {
 }
 
 class _MessageBox extends StatelessWidget {
-  const _MessageBox({required this.message, required this.isError});
+  const _MessageBox({required this.message});
   final String message;
-  final bool isError;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: isError ? const Color(0xFFFFF1F0) : const Color(0xFFF0F8E8),
+        color: const Color(0xFFFFF1F0),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         message,
-        style: TextStyle(
-          color: isError ? const Color(0xFFB42318) : const Color(0xFF256029),
-        ),
+        style: const TextStyle(color: Color(0xFFB42318)),
       ),
     );
   }

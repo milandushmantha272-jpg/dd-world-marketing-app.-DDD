@@ -43,4 +43,7 @@ jobs:
       - name: Type-check authentication Edge Functions
         run: |
           deno check supabase/functions/employee-session-bootstrap/index.ts
+          deno check supabase/functions/employee-code-login/index.ts
+          deno check supabase/functions/employee-code-session-bootstrap/index.ts
+          deno check supabase/functions/owner-manage-login-credentials/index.ts
           deno check supabase/functions/owner-reset-device/index.ts

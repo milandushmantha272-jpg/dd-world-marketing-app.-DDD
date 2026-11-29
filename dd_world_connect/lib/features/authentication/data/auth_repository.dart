@@ -13,57 +13,56 @@ class AuthRepository {
   final SupabaseClient _client;
   final DeviceRegistrationService _deviceRegistration;
 
-  String normalizePhone(String input) {
-    final phone = input.replaceAll(RegExp(r'[\s()\-]'), '');
-    if (RegExp(r'^0[0-9]{9}$').hasMatch(phone)) {
-      return '+94${phone.substring(1)}';
+  String normalizeAgentCode(String input) {
+    final code = input.trim().toUpperCase();
+    if (!RegExp(r'^[A-Z0-9][A-Z0-9_-]{1,31}$').hasMatch(code)) {
+      throw const AuthInputException('Enter your valid DD WORLD Agent Code.');
     }
-    if (!RegExp(r'^\+[1-9]\d{7,14}$').hasMatch(phone)) {
-      throw const AuthInputException(
-        'Enter a valid mobile number, e.g. 0771234567 or +94771234567.',
-      );
-    }
-    return phone;
+    return code;
   }
 
-  Future<void> sendPhoneOtp(String input) async {
-    final phone = normalizePhone(input);
-    await _client.auth.signInWithOtp(
-      phone: phone,
-      // OTP may create a Supabase Auth identity, but company access is granted
-      // only by the server bootstrap after checking the employee record.
-      shouldCreateUser: true,
-    );
-  }
-
-  Future<void> verifyPhoneOtp({
-    required String inputPhone,
-    required String token,
+  Future<void> signInWithAgentCodePassword({
+    required String agentCode,
+    required String password,
   }) async {
-    final phone = normalizePhone(inputPhone);
-    final normalizedToken = token.trim();
-    if (!RegExp(r'^\d{6}$').hasMatch(normalizedToken)) {
-      throw const AuthInputException('Enter the 6-digit verification code.');
+    final code = normalizeAgentCode(agentCode);
+    if (password.isEmpty) {
+      throw const AuthInputException('Enter your password.');
     }
-    await _client.auth.verifyOTP(
-      phone: phone,
-      token: normalizedToken,
-      type: OtpType.sms,
-    );
+
+    FunctionResponse response;
+    try {
+      response = await _client.functions.invoke(
+        'employee-code-login',
+        body: {'agent_code': code, 'password': password},
+      );
+    } on FunctionException {
+      throw const AuthInputException('Login failed. Check your Agent Code and Password, or contact the Owner.');
+    }
+
+    if (response.status < 200 || response.status >= 300 || response.data is! Map) {
+      throw const AuthInputException('Login failed. Check your Agent Code and Password, or contact the Owner.');
+    }
+    final refreshToken = (response.data as Map)['refresh_token']?.toString();
+    if (refreshToken == null || refreshToken.isEmpty) {
+      throw const AuthInputException('The login service returned an invalid session. Contact the Owner.');
+    }
+    await _client.auth.setSession(refreshToken);
   }
 
-  /// Must be called after OTP verification and on every app cold start.
-  /// The server checks employee status/approval, binds the Auth UID, and
-  /// registers or validates the one permitted active installation.
+  /// Must be called after password sign-in and on every app cold start.
+  /// The server checks employee status/approval and the one permitted installation.
   Future<EmployeeProfile> bootstrapSession() async {
     final session = _client.auth.currentSession;
-    if (session == null) throw const AuthBlockedException('Please sign in again.');
+    if (session == null) {
+      throw const AuthBlockedException('Please sign in again.');
+    }
 
     final installationId = await _deviceRegistration.getInstallationId();
     FunctionResponse response;
     try {
       response = await _client.functions.invoke(
-        'employee-session-bootstrap',
+        'employee-code-session-bootstrap',
         body: {
           'installation_id': installationId,
           'platform': _deviceRegistration.platform,
@@ -112,13 +111,13 @@ class AuthRepository {
         return 'This employee is registered on another device. Ask the Owner to reset the device registration.';
       }
       if (code == 'DEVICE_REGISTRATION_REVOKED') {
-        return 'The Owner reset this device registration. Sign in from the newly authorized device or contact the Owner.';
+        return 'The Owner reset this device registration. Contact the Owner.';
       }
       if (code == 'DEVICE_REGISTRATION_REJECTED') {
         return 'This installation cannot be registered. Contact the Owner for assistance.';
       }
       if (code == 'EMPLOYEE_NOT_APPROVED' || code == 'EMPLOYEE_NOT_FOUND') {
-        return 'This mobile number is not linked to an approved, active DD WORLD employee. Contact the Owner.';
+        return 'This employee account is not active and approved. Contact the Owner.';
       }
       if (message != null && message.isNotEmpty) return message;
     }
