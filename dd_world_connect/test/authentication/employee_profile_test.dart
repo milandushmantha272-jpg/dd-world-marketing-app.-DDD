@@ -27,12 +27,14 @@ void main() {
       'full_name': 'Test Agent',
       'role': 'agent',
       'device_registration_id': 'device-uuid',
+      'password_setup_required': true,
     });
 
     expect(profile.id, 'employee-uuid');
     expect(profile.employeeCode, 'DD-0037');
     expect(profile.role, EmployeeRole.agent);
     expect(profile.phoneE164, isNull);
+    expect(profile.passwordSetupRequired, isTrue);
   });
 
   test('rejects incomplete profiles instead of guessing fields', () {
