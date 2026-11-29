@@ -6,11 +6,13 @@ on:
       - main
       - feature/dd-world-connect-foundation
       - release/dd-world-connect-v1
+      - integration/dd-world-connect-features-clean-2026-11-13
   pull_request:
     branches:
       - main
       - feature/dd-world-connect-foundation
       - release/dd-world-connect-v1
+      - integration/dd-world-connect-features-clean-2026-11-13
   workflow_dispatch:
 
 permissions:
@@ -41,4 +43,7 @@ jobs:
       - name: Type-check authentication Edge Functions
         run: |
           deno check supabase/functions/employee-session-bootstrap/index.ts
+          deno check supabase/functions/employee-code-login/index.ts
+          deno check supabase/functions/employee-code-session-bootstrap/index.ts
+          deno check supabase/functions/owner-manage-login-credentials/index.ts
           deno check supabase/functions/owner-reset-device/index.ts
