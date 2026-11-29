@@ -18,7 +18,7 @@ const LOGIN_DOMAIN = "login.ddworldconnect.invalid";
 function loginEmail(agentCode: string): string | null {
   const code = agentCode.trim().toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(code)) return null;
-  return \`\${code.toLowerCase()}@\${LOGIN_DOMAIN}\`;
+  return \`${code.toLowerCase()}@${LOGIN_DOMAIN}\`;
 }
 
 function validPassword(value: string): boolean {
