@@ -83,14 +83,16 @@ Deno.serve(async (req: Request) => {
     }
 
     const expectedEmail = loginEmail(code);
-    const { data: authUsers, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (listError) throw listError;
-    const collision = (authUsers.users ?? []).find((user) =>
-      user.email?.toLowerCase() === expectedEmail && user.id !== authUser.id
-    );
-    if (collision) {
-      console.error("Agent Code login alias collision", employee.id);
-      return json({ code: "LOGIN_UNAVAILABLE", error: "Login is temporarily unavailable. Contact the Owner." }, 503);
+    if (employee.role !== "owner") {
+      const { data: authUsers, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (listError) throw listError;
+      const collision = (authUsers.users ?? []).find((user) =>
+        user.email?.toLowerCase() === expectedEmail && user.id !== authUser.id
+      );
+      if (collision) {
+        console.error("Agent Code login alias collision", employee.id);
+        return json({ code: "LOGIN_UNAVAILABLE", error: "Login is temporarily unavailable. Contact the Owner." }, 503);
+      }
     }
 
     // Supabase Auth validates the password and applies its token-endpoint
@@ -107,7 +109,9 @@ Deno.serve(async (req: Request) => {
     }
 
     let refreshToken = signedIn.session.refresh_token;
-    if (authUser.email.toLowerCase() !== expectedEmail) {
+    // Keep the Owner's confirmed email unchanged for account recovery. Staff
+    // Auth emails are private aliases, not contact addresses.
+    if (employee.role !== "owner" && authUser.email.toLowerCase() !== expectedEmail) {
       const { error: updateError } = await admin.auth.admin.updateUserById(authUser.id, {
         email: expectedEmail,
         email_confirm: true,
