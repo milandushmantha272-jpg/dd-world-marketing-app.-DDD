@@ -123,7 +123,7 @@ Deno.serve(async (req: Request) => {
         return json({ code: "LOGIN_UNAVAILABLE", error: "Login is temporarily unavailable. Contact the Owner." }, 503);
       }
 
-      const { data: refreshed, error: refreshError } = await signInClient.auth.refreshSession(refreshToken);
+      const { data: refreshed, error: refreshError } = await signInClient.auth.refreshSession({ refresh_token: refreshToken });
       if (refreshError || !refreshed.session) {
         return json({ code: "LOGIN_UNAVAILABLE", error: "Login is temporarily unavailable. Try signing in again." }, 503);
       }
