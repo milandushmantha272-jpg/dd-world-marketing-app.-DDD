@@ -38,7 +38,7 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
   Future<List<Map<String, dynamic>>> _loadEmployees() async {
     final rows = await _client
         .from('users')
-        .select('id,name,agent_code,role,auth_user_id')
+        .select('id,name,agent_code,role')
         .eq('status', 'active')
         .eq('employment_status', 'ACTIVE')
         .eq('id_approval_status', 'APPROVED')
@@ -127,7 +127,7 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
   Future<void> _setEmployeePassword(Map<String, dynamic> employee) async {
     final code = employee['agent_code']?.toString() ?? '';
     final password = await _askPassword(
-      title: employee['auth_user_id'] == null ? 'Create Employee Login' : 'Reset Employee Password',
+      title: 'Set / Reset Employee Password',
       employeeCode: code,
     );
     if (password == null) return;
@@ -250,13 +250,13 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
                     children: employees.map((employee) {
                       final code = employee['agent_code']?.toString() ?? 'No Agent Code';
                       final role = employee['role']?.toString().replaceAll('_', ' ') ?? '';
-                      final hasLogin = employee['auth_user_id'] != null;
+                      final hasLogin = false;
                       return Card(
                         child: ListTile(
                           title: Text(employee['name']?.toString() ?? 'Employee'),
-                          subtitle: Text(code + ' • ' + role + ' • ' + (hasLogin ? 'Login created' : 'Login not created')),
+                          subtitle: Text(code + ' • ' + role + ' • ' + ('Owner-managed login')),
                           trailing: IconButton(
-                            tooltip: hasLogin ? 'Reset password' : 'Create login',
+                            tooltip: 'Set / reset password',
                             onPressed: _saving ? null : () => _setEmployeePassword(employee),
                             icon: const Icon(Icons.key_rounded),
                           ),
