@@ -250,7 +250,6 @@ class _EmployeeLoginCredentialsScreenState extends State<EmployeeLoginCredential
                     children: employees.map((employee) {
                       final code = employee['agent_code']?.toString() ?? 'No Agent Code';
                       final role = employee['role']?.toString().replaceAll('_', ' ') ?? '';
-                      final hasLogin = false;
                       return Card(
                         child: ListTile(
                           title: Text(employee['name']?.toString() ?? 'Employee'),
