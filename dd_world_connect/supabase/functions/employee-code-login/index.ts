@@ -77,7 +77,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const { data: authRecord, error: authRecordError } = await admin.auth.admin.getUserById(employee.auth_user_id);
-    const authUser = authRecord.user;
+    const authUser = authRecord?.user;
     if (authRecordError || !authUser?.email || !authUser.email_confirmed_at) {
       return json({ code: "INVALID_CREDENTIALS", error: "Agent Code or Password is incorrect." }, 401);
     }
