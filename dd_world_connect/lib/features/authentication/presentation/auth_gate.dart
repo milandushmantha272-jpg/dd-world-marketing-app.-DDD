@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../data/auth_repository.dart';
 import '../domain/employee_profile.dart';
 import 'login_screen.dart';
+import 'owner_password_update_screen.dart';
 import 'role_guard.dart';
 import '../../employees/presentation/employee_management_screen.dart';
 import '../../teams/presentation/team_management_screen.dart';
@@ -32,13 +33,23 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   Future<EmployeeProfile>? _profileFuture;
   String? _sessionUserId;
   String? _blockedMessage;
+  bool _recoveryMode = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _subscription = Supabase.instance.client.auth.onAuthStateChange.listen(
-      (event) => _handleSession(event.session),
+      (event) {
+        if (event.event == AuthChangeEvent.passwordRecovery) {
+          if (mounted) setState(() => _recoveryMode = true);
+          return;
+        }
+        _handleSession(event.session);
+      },
+      onError: (error, stackTrace) {
+        debugPrint('Auth state stream error: $error');
+      },
     );
     _handleSession(Supabase.instance.client.auth.currentSession);
   }
@@ -94,6 +105,13 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
+    if (_recoveryMode) {
+      return OwnerPasswordUpdateScreen(
+        onCompleted: () {
+          if (mounted) setState(() => _recoveryMode = false);
+        },
+      );
+    }
     if (_sessionUserId == null || _profileFuture == null) {
       return LoginScreen(message: _blockedMessage);
     }

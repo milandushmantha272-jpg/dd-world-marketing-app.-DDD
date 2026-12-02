@@ -16,6 +16,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _repository = AuthRepository();
   bool _loading = false;
   bool _obscurePassword = true;
+  bool _recoveryLoading = false;
   String? _error;
 
   static const _blue = Color(0xFF1F5AA6);
@@ -26,6 +27,29 @@ class _LoginScreenState extends State<LoginScreen> {
     _codeController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _requestOwnerRecovery() async {
+    if (_codeController.text.trim() != '9000') {
+      setState(() => _error = 'Owner Password Recovery සඳහා Agent Code 9000 ඇතුළත් කරන්න.');
+      return;
+    }
+    setState(() {
+      _recoveryLoading = true;
+      _error = null;
+    });
+    try {
+      await _repository.requestOwnerPasswordRecovery();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Owner recovery email එකට යවා ඇත. Inbox සහ Spam පරීක්ෂා කරන්න.')),
+        );
+      }
+    } catch (error) {
+      if (mounted) setState(() => _error = error.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _recoveryLoading = false);
+    }
   }
 
   Future<void> _signIn() async {
@@ -157,9 +181,17 @@ class _LoginScreenState extends State<LoginScreen> {
                           )
                         : const Text('Login'),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: _recoveryLoading ? null : _requestOwnerRecovery,
+                    icon: _recoveryLoading
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.lock_reset),
+                    label: const Text('Owner: Forgot Password?'),
+                  ),
+                  const SizedBox(height: 6),
                   const Text(
-                    'Forgot your password? Contact the Owner. Self-registration is not available. Only active and approved employees can sign in on their authorized device.',
+                    'Employees: Forgot your password? Contact the Owner. Self-registration is not available. Only active and approved employees can sign in on their authorized device.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12, color: Color(0xFF667085), height: 1.5),
                   ),
