@@ -50,6 +50,31 @@ class AuthRepository {
     await _client.auth.setSession(refreshToken);
   }
 
+  Future<void> requestOwnerPasswordRecovery() async {
+    FunctionResponse response;
+    try {
+      response = await _client.functions.invoke(
+        'owner-password-recovery',
+        body: {'agent_code': '9000'},
+      );
+    } on FunctionException {
+      throw const AuthInputException('Could not send the recovery email. Try again later.');
+    }
+    if (response.status < 200 || response.status >= 300) {
+      throw const AuthInputException('Could not send the recovery email. Try again later.');
+    }
+  }
+
+  Future<void> updatePassword(String password) async {
+    if (password.length < 12 || password.length > 128) {
+      throw const AuthInputException('Use a password between 12 and 128 characters.');
+    }
+    if (_client.auth.currentSession == null) {
+      throw const AuthInputException('The recovery link is invalid or has expired. Request a new link.');
+    }
+    await _client.auth.updateUser(UserAttributes(password: password));
+  }
+
   /// Must be called after password sign-in and on every app cold start.
   /// The server checks employee status/approval and the one permitted installation.
   Future<EmployeeProfile> bootstrapSession() async {
