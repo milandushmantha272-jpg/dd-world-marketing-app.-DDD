@@ -79,7 +79,7 @@ jobs:
                           <category android:name="android.intent.category.BROWSABLE" />
                           <data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />
                       </intent-filter>"""
-              source = source.replace(launcher, launcher + "\\n" + recovery, 1)
+              source = source.replace(launcher, launcher + "\n" + recovery, 1)
               manifest.write_text(source)
           verified = manifest.read_text()
           if deep_link not in verified or "android.intent.action.VIEW" not in verified:
