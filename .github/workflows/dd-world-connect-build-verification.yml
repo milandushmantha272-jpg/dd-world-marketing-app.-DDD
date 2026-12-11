@@ -69,10 +69,10 @@ jobs:
           deep_link = '<data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />'
           if deep_link not in source:
               launcher_pattern = re.compile(
-                  r"(<intent-filter>\\s*"
-                  r"<action\\s+android:name=['\\\"]android.intent.action.MAIN['\\\"]\\s*/>\\s*"
-                  r"<category\\s+android:name=['\\\"]android.intent.category.LAUNCHER['\\\"]\\s*/>\\s*"
-                  r"</intent-filter>)"
+                  r'(<intent-filter>\s*'
+                  r'<action\s+android:name="android.intent.action.MAIN"\s*/>\s*'
+                  r'<category\s+android:name="android.intent.category.LAUNCHER"\s*/>\s*'
+                  r'</intent-filter>)'
               )
               match = launcher_pattern.search(source)
               if not match:
