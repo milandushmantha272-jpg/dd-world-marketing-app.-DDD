@@ -56,6 +56,37 @@ jobs:
           echo "Verified Flutter Android platform files:"
           find android -maxdepth 4 -type f | sort | head -100
 
+      - name: Register Owner recovery deep link in generated Flutter Android manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          deep_link = '<data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />'
+          if deep_link not in source:
+              launcher = """            <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>"""
+              if launcher not in source:
+                  raise SystemExit("Could not find the generated Android launcher intent filter.")
+              recovery = """            <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />
+                      </intent-filter>"""
+              source = source.replace(launcher, launcher + "\\n" + recovery, 1)
+              manifest.write_text(source)
+          verified = manifest.read_text()
+          if deep_link not in verified or "android.intent.action.VIEW" not in verified:
+              raise SystemExit("Owner password recovery deep link was not registered.")
+          print("Verified Owner recovery deep link in the actual Flutter Android manifest.")
+          PY
+
       - name: Restore expected Android application ID
         shell: bash
         run: |
