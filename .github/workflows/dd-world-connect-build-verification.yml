@@ -62,24 +62,29 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
           source = manifest.read_text()
           deep_link = '<data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />'
           if deep_link not in source:
-              launcher = """            <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
-                      </intent-filter>"""
-              if launcher not in source:
+              launcher_pattern = re.compile(
+                  r'(<intent-filter>\\s*'
+                  r'<action\\s+android:name=["\\']android.intent.action.MAIN["\\']\\s*/>\\s*'
+                  r'<category\\s+android:name=["\\']android.intent.category.LAUNCHER["\\']\\s*/>\\s*'
+                  r'</intent-filter>)'
+              )
+              match = launcher_pattern.search(source)
+              if not match:
                   raise SystemExit("Could not find the generated Android launcher intent filter.")
-              recovery = """            <intent-filter>
+              recovery = """
+                      <intent-filter>
                           <action android:name="android.intent.action.VIEW" />
                           <category android:name="android.intent.category.DEFAULT" />
                           <category android:name="android.intent.category.BROWSABLE" />
                           <data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />
                       </intent-filter>"""
-              source = source.replace(launcher, launcher + "\n" + recovery, 1)
+              source = source[:match.end()] + recovery + source[match.end():]
               manifest.write_text(source)
           verified = manifest.read_text()
           if deep_link not in verified or "android.intent.action.VIEW" not in verified:
