@@ -28,6 +28,13 @@ Owner device reset is implemented through the authenticated `owner-reset-device`
 
 See [authentication setup](docs/authentication-setup.md) for migration order, Supabase provider configuration, deployment and security notes.
 
+## Android runtime permissions
+- **Location:** GPS permission and Android Location Services are required only when an employee taps GPS Check In or GPS Check Out. The current AttendanceService requests foreground location at that point and rejects denied permission or poor GPS accuracy; continuous/background location is not required for this attendance flow.
+- **Camera:** required when an employee opens QR verification. The Android scanner permission prompt must be accepted on the device.
+- **Photos and documents:** profile-photo and document selection use Android's system picker flows; grant access to the selected item rather than broad device-storage access.
+- **Notifications:** the current app uses Supabase Realtime for in-app notifications. It does not currently provide Android OS push notifications while the app is closed, so an OS notification permission prompt alone would not enable push delivery.
+- Android does not allow an app to silently grant itself protected permissions. Employees must approve the relevant prompts in Android Settings or when the feature is first used.
+
 ## Setup
 1. Install the current stable Flutter SDK and Android toolchain.
 2. Review and apply `supabase/migrations/202610270001_authentication_bridge.sql` to a development copy of the existing DD WORLD Supabase project. Do not apply `docs/reference/greenfield-schema.sql` to the existing project.
