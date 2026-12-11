@@ -64,6 +64,42 @@ jobs:
           fi
           test -f android/app/build.gradle || test -f android/app/build.gradle.kts
 
+      - name: Register Owner recovery deep link in generated Flutter Android manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text()
+          deep_link = '<data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />'
+          if deep_link not in source:
+              launcher_pattern = re.compile(
+                  r'(<intent-filter>\s*'
+                  r'<action\s+android:name="android.intent.action.MAIN"\s*/>\s*'
+                  r'<category\s+android:name="android.intent.category.LAUNCHER"\s*/>\s*'
+                  r'</intent-filter>)'
+              )
+              match = launcher_pattern.search(source)
+              if not match:
+                  raise SystemExit("Could not find the generated Android launcher intent filter.")
+              recovery = """
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.ddworld.marketing.app" android:host="reset-password" />
+                      </intent-filter>"""
+              source = source[:match.end()] + recovery + source[match.end():]
+              manifest.write_text(source)
+          verified = manifest.read_text()
+          if deep_link not in verified or "android.intent.action.VIEW" not in verified:
+              raise SystemExit("Owner password recovery deep link was not registered.")
+          print("Verified Owner recovery deep link in the actual Flutter Android manifest.")
+          PY
+
       - name: Configure secure release signing
         shell: bash
         env:
