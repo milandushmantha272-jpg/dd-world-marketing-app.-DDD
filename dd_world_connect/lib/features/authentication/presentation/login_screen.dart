@@ -30,7 +30,8 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _requestOwnerRecovery() async {
-    if (_codeController.text.trim() != '9000') {
+    final ownerCode = _codeController.text.trim().toUpperCase().replaceFirst(RegExp(r'^DD-'), '');
+    if (ownerCode != '9000') {
       setState(() => _error = 'Owner Password Recovery සඳහා Agent Code 9000 ඇතුළත් කරන්න.');
       return;
     }
